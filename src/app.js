@@ -1,4 +1,5 @@
 require("dotenv").config();
+const path = require("path");
 const express = require("express");
 const controller = require("../src/controllers/contoller");
 const { errorHandler } = require("../src/middlewares/middleware");
@@ -7,6 +8,7 @@ const app = express();
 const port = process.env.PORT || 3000;
 
 app.use(express.json());
+app.use(express.static(path.join(__dirname, "../public")));
 
 app.post("/register", controller.registerController);
 app.post("/login", controller.loginController);

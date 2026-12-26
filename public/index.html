@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Contact API — Démo</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 680px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        background: #f4f5f7;
+        color: #111;
+      }
+      .box {
+        background: #fff;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        border: 1px solid #ddd;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+      }
+      input,
+      button {
+        width: 100%;
+        padding: 0.6rem;
+        margin-top: 0.5rem;
+        box-sizing: border-box;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      pre {
+        background: #111;
+        color: #4ade80;
+        padding: 0.9rem;
+        border-radius: 6px;
+        overflow-x: auto;
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Contact API — Démo</h2>
+
+    <div class="box">
+      <h3>Compte (JWT)</h3>
+      <input id="authName" type="text" placeholder="Nom (pour inscription)" />
+      <div class="row">
+        <input id="authEmail" type="email" placeholder="Email" />
+        <input id="authPassword" type="password" placeholder="Mot de passe" />
+      </div>
+      <div class="row">
+        <button onclick="registerUser()">S'inscrire</button>
+        <button onclick="loginUser()">Se connecter</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <h3>Créer un contact</h3>
+      <div class="row">
+        <input id="firstName" type="text" placeholder="Prénom" />
+        <input id="lastName" type="text" placeholder="Nom" />
+      </div>
+      <div class="row">
+        <input id="phone" type="text" placeholder="Téléphone (obligatoire)" />
+        <input id="contactEmail" type="email" placeholder="Email (optionnel)" />
+      </div>
+      <button onclick="createContact()">Ajouter le contact</button>
+    </div>
+
+    <div class="box">
+      <h3>Actions rapides</h3>
+      <button onclick="getContacts()">Charger les contacts</button>
+      <div class="row">
+        <input
+          id="targetId"
+          type="number"
+          placeholder="ID contact (PATCH / DELETE)"
+        />
+        <input
+          id="patchPhone"
+          type="text"
+          placeholder="Nouveau téléphone (PATCH)"
+        />
+      </div>
+      <div class="row">
+        <button onclick="patchContact()">Modifier (PATCH)</button>
+        <button onclick="deleteContact()">Supprimer (DELETE)</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <h3>Réponse API</h3>
+      <pre id="output">En attente...</pre>
+    </div>
+
+    <script>
+      let token = "";
+      const out = document.getElementById("output");
+
+      function headers(json = false) {
+        const h = {};
+        if (json) h["Content-Type"] = "application/json";
+        if (token) h["Authorization"] = "Bearer " + token;
+        return h;
+      }
+
+      async function show(res) {
+        const data = await res.json().catch(() => ({}));
+        out.textContent =
+          `HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
+        return data;
+      }
+
+      async function registerUser() {
+        const res = await fetch("/register", {
+          method: "POST",
+          headers: headers(true),
+          body: JSON.stringify({
+            name: document.getElementById("authName").value,
+            email: document.getElementById("authEmail").value,
+            password: document.getElementById("authPassword").value,
+          }),
+        });
+        const data = await show(res);
+        if (data.token) token = data.token;
+      }
+
+      async function loginUser() {
+        const res = await fetch("/login", {
+          method: "POST",
+          headers: headers(true),
+          body: JSON.stringify({
+            email: document.getElementById("authEmail").value,
+            password: document.getElementById("authPassword").value,
+          }),
+        });
+        const data = await show(res);
+        if (data.token) token = data.token;
+      }
+
+      async function createContact() {
+        const body = {
+          phone: document.getElementById("phone").value,
+        };
+        const first_name = document.getElementById("firstName").value.trim();
+        const last_name = document.getElementById("lastName").value.trim();
+        const email = document.getElementById("contactEmail").value.trim();
+        if (first_name) body.first_name = first_name;
+        if (last_name) body.last_name = last_name;
+        if (email) body.email = email;
+
+        const res = await fetch("/contacts", {
+          method: "POST",
+          headers: headers(true),
+          body: JSON.stringify(body),
+        });
+        await show(res);
+      }
+
+      async function getContacts() {
+        const res = await fetch("/contacts", { headers: headers(false) });
+        await show(res);
+      }
+
+      async function patchContact() {
+        const id = document.getElementById("targetId").value;
+        const phone = document.getElementById("patchPhone").value.trim();
+        const res = await fetch(`/contacts/${id}`, {
+          method: "PATCH",
+          headers: headers(true),
+          body: JSON.stringify({ phone }),
+        });
+        await show(res);
+      }
+
+      async function deleteContact() {
+        const id = document.getElementById("targetId").value;
+        const res = await fetch(`/contacts/${id}`, {
+          method: "DELETE",
+          headers: headers(false),
+        });
+        await show(res);
+      }
+    </script>
+  </body>
+</html>
